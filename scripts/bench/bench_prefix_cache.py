@@ -2,8 +2,14 @@ import time
 import argparse
 import csv
 import os
+from pathlib import Path
 
 from vllm import LLM, SamplingParams
+
+PROJECT_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents
+    if (parent / "mini_platform").is_dir()
+)
 
 LONG_PROMPT = (
     "You are a helpful assistant in recognizes the content of tables in markdown format. Here is a table as follows.\n# Table\n"
@@ -83,6 +89,11 @@ def run_case(case_name,llm, sampling_params, long_prompt, questions):
     return results
 
 def save_results(results, output_path):
+    output_path = Path(output_path)
+
+    if not output_path.is_absolute():
+        output_path = PROJECT_ROOT / output_path
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     fieldnames = [
@@ -115,7 +126,7 @@ def main():
     parser.add_argument(
         "--output",
         type=str,
-        default="results/prefix_cache_results.csv",
+        default="results/bench/prefix_cache_results.csv",
         help="Path to save benchmark results.",
     )
     args = parser.parse_args()
@@ -160,5 +171,5 @@ def main():
 
 if __name__ == "__main__":
     main()
-#CUDA_VISIBLE_DEVICES=0 python scripts/bench_prefix_cache.py
-#CUDA_VISIBLE_DEVICES=0 python scripts/bench_prefix_cache.py --enable-prefix-caching
+#CUDA_VISIBLE_DEVICES=0 python scripts/bench/bench_prefix_cache.py
+#CUDA_VISIBLE_DEVICES=0 python scripts/bench/bench_prefix_cache.py --enable-prefix-caching

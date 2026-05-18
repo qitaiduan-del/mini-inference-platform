@@ -1,10 +1,17 @@
 import argparse
 import csv
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents
+    if (parent / "mini_platform").is_dir()
+)
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from mini_platform.stats import mean
 
 
 def load_results(csv_path):
@@ -27,12 +34,6 @@ def load_results(csv_path):
             )
 
     return rows
-
-
-def mean(values):
-    if not values:
-        return 0.0
-    return sum(values) / len(values)
 
 
 def summarize(rows, skip_first=True):
@@ -99,7 +100,7 @@ def main():
     parser.add_argument(
         "--input",
         type=str,
-        default="results/prefix_cache_results.csv",
+        default="results/bench/prefix_cache_results.csv",
         help="Path to prefix cache benchmark CSV.",
     )
     parser.add_argument(

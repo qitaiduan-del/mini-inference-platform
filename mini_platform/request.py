@@ -21,7 +21,7 @@ class InferenceRequest:
     
   
 
-def compute_prefix_id(prefix_text: str) -> str:
+def compute_prefix_id(prefix_text: str) -> str:#
     return hashlib.sha256(prefix_text.encode("utf-8")).hexdigest()[:16]
 
 def count_tokens(tokenizer, text: str) -> int:

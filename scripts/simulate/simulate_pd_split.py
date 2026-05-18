@@ -6,64 +6,15 @@ from pathlib import Path
 
 from transformers import AutoTokenizer
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents
+    if (parent / "mini_platform").is_dir()
+)
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from mini_platform.request import make_request
 from mini_platform.worker import WorkerState
 from mini_platform.router import PDSplitRouter, decision_to_row
-
-
-LONG_PREFIX = """
-You are a helpful assistant. Read the following long document carefully.
-This document discusses LLM serving, prefill, decode, KV cache, batching,
-TTFT, TPOT, Goodput, prefix caching, chunked prefill, and PD separation.
-""" * 40
-
-SHORT_PREFIX = """
-You are a helpful assistant.
-"""
-
-
-def build_requests(tokenizer):
-    return [
-        make_request(
-            0,
-            tokenizer,
-            LONG_PREFIX,
-            "Question: summarize the document in one sentence.",
-        ),
-        make_request(
-            1,
-            tokenizer,
-            SHORT_PREFIX,
-            "Question: what is TTFT?",
-        ),
-        make_request(
-            2,
-            tokenizer,
-            LONG_PREFIX,
-            "Question: explain prefill and decode.",
-        ),
-        make_request(
-            3,
-            tokenizer,
-            SHORT_PREFIX,
-            "Question: what is KV cache?",
-        ),
-        make_request(
-            4,
-            tokenizer,
-            LONG_PREFIX,
-            "Question: what is PD separation?",
-        ),
-        make_request(
-            5,
-            tokenizer,
-            SHORT_PREFIX,
-            "Question: what is TPOT?",
-        ),
-    ]
+from workloads.pd_split import build_simulation_requests
 
 
 def save_rows(rows, output_path):
@@ -124,13 +75,13 @@ def main():
     parser.add_argument(
         "--output",
         type=str,
-        default="results/pd_split_results.csv",
+        default="results/simulate/pd_split_results.csv",
         help="Path to save PD split simulation results.",
     )
     args = parser.parse_args()
 
     tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
-    requests = build_requests(tokenizer)
+    requests = build_simulation_requests(tokenizer)
 
     prefill_worker = WorkerState(worker_id="prefill_worker")
     decode_worker = WorkerState(worker_id="decode_worker")

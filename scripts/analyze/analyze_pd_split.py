@@ -1,10 +1,17 @@
 import argparse
 import csv
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents
+    if (parent / "mini_platform").is_dir()
+)
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from mini_platform.stats import mean
 
 
 def load_results(csv_path):
@@ -29,12 +36,6 @@ def load_results(csv_path):
             )
 
     return rows
-
-
-def mean(values):
-    if not values:
-        return 0.0
-    return sum(values) / len(values)
 
 
 def summarize(rows):
@@ -148,7 +149,7 @@ def main():
     parser.add_argument(
         "--input",
         type=str,
-        default="results/pd_split_results.csv",
+        default="results/simulate/pd_split_results.csv",
         help="Path to PD split simulation CSV.",
     )
     args = parser.parse_args()

@@ -5,10 +5,13 @@ from pathlib import Path
 from collections import defaultdict
 from transformers import AutoTokenizer
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents
+    if (parent / "mini_platform").is_dir()
+)
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from mini_platform.request import InferenceRequest, make_request
+from mini_platform.request import InferenceRequest
 from mini_platform.worker import WorkerState
 from mini_platform.router import (
     LeastLoadedRouter,
@@ -16,24 +19,7 @@ from mini_platform.router import (
     RoundRobinRouter,
     decision_to_row,
 )
-
-
-def build_requests(tokenizer):
-    table_a = "You are a helpful assistant.\n# Table A\nJohn Doe is 29.\nJane Smith is 34.\n"
-    table_b = "You are a helpful assistant.\n# Table B\nAlice Johnson is 27.\nBob Brown is 45.\n"
-    table_c = "You are a helpful assistant.\n# Table C\nCarol White is 31.\nDave Green is 28.\n"
-    return [
-        make_request(0, tokenizer, table_a, "Question: what is the age of John Doe? Answer only the age: "),
-        make_request(1, tokenizer, table_a, "Question: what is the age of Jane Smith? Answer only the age: "),
-        make_request(2, tokenizer, table_b, "Question: what is the age of Alice Johnson? Answer only the age: "),
-        make_request(3, tokenizer, table_a, "Question: what is the age of John Doe? Answer only the age: "),
-        make_request(4, tokenizer, table_c, "Question: what is the age of Carol White? Answer only the age: "),
-        make_request(5, tokenizer, table_b, "Question: what is the age of Bob Brown? Answer only the age: "),
-        make_request(6, tokenizer, table_a, "Question: what is the age of Jane Smith? Answer only the age: "),
-        make_request(7, tokenizer, table_c, "Question: what is the age of Dave Green? Answer only the age: "),
-        make_request(8, tokenizer, table_b, "Question: what is the age of Alice Johnson? Answer only the age: "),
-        make_request(9, tokenizer, table_a, "Question: what is the age of John Doe? Answer only the age: "),
-    ]
+from workloads.prefix_routing import build_simulation_requests
 
 def build_workers() -> list[WorkerState]:
     return [
@@ -133,12 +119,12 @@ def main():
     parser.add_argument(
         "--output",
         type=str,
-        default="results/prefix_router_results.csv",
+        default="results/simulate/prefix_router_results.csv",
         help="Path to save routing simulation results.",
     )
     args = parser.parse_args()
     tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
-    requests = build_requests(tokenizer)
+    requests = build_simulation_requests(tokenizer)
 
     all_rows = []
     for policy in ["round_robin", "least_loaded", "prefix_aware"]:

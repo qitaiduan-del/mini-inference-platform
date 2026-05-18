@@ -7,7 +7,10 @@ from transformers import AutoTokenizer
 from vllm import LLM, SamplingParams
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents
+    if (parent / "mini_platform").is_dir()
+)
 
 
 BASE_CONTEXT = """
@@ -121,7 +124,7 @@ def main():
     parser.add_argument(
         "--output",
         type=str,
-        default="results/chunked_prefill_results.csv",
+        default="results/bench/chunked_prefill_results.csv",
         help="Path to save benchmark results.",
     )
     args = parser.parse_args()
@@ -217,4 +220,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
