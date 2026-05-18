@@ -107,7 +107,7 @@ def main():
         action="store_true",
         help="Enable vLLM chunked prefill.",
     )
-    parser.add_arguement(
+    parser.add_argument(
         "--enable-prefix-caching",
         action="store_true",
         help="Enable prefix caching during chunked prefill benchmark.",
@@ -121,7 +121,7 @@ def main():
     parser.add_argument(
         "--output",
         type=str,
-        default="result/chunked_prefill_results.csv",
+        default="results/chunked_prefill_results.csv",
         help="Path to save benchmark results.",
     )
     args = parser.parse_args()
@@ -131,7 +131,7 @@ def main():
     case_name = (
         f"chunked_{args.max_num_batched_tokens}_{apc_tag}"
         if args.enable_chunked_prefill
-        else "chunked_off_{apc_tag}"
+        else f"chunked_off_{apc_tag}"
     )
 
     tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
@@ -217,5 +217,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-
 
