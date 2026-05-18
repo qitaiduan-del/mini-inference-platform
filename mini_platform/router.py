@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 from mini_platform.request import InferenceRequest
 from mini_platform.worker import WorkerState
@@ -13,18 +14,22 @@ def estimate_blocks(num_tokens: int, block_size: int = 16) -> int:
 @dataclass
 class RoutingDecision:
     request_id: int
-    prefix_id: str
-    selected_worker: str
-    prefix_hit: bool
-    prompt_tokens: int
-    prefix_tokens: int
-    suffix_tokens: int
-    total_prefill_blocks: int
-    uncached_prefill_blocks: int
-    active_blocks: int
-    load_cost: float
-    score: float
     policy: str
+    selected_worker: str
+    prompt_tokens: int
+    score: float
+    details: dict[str, Any] = field(default_factory=dict)
+
+
+def decision_to_row(decision: RoutingDecision) -> dict[str, Any]:
+    return {
+        "request_id": decision.request_id,
+        "policy": decision.policy,
+        "selected_worker": decision.selected_worker,
+        "prompt_tokens": decision.prompt_tokens,
+        "score": decision.score,
+        **decision.details,
+    }
 
 
 class PrefixAwareRouter:
@@ -69,18 +74,20 @@ class PrefixAwareRouter:
 
             decision = RoutingDecision(
                 request_id=request.request_id,
-                prefix_id=request.prefix_id,
-                selected_worker=worker.worker_id,
-                prefix_hit=prefix_hit,
-                prompt_tokens=request.prompt_tokens,
-                prefix_tokens=request.prefix_tokens,
-                suffix_tokens=request.suffix_tokens,
-                total_prefill_blocks=total_prefill_blocks,
-                uncached_prefill_blocks=uncached_prefill_blocks,
-                active_blocks=worker.active_blocks,
-                load_cost=load_cost,
-                score=score,
                 policy="prefix_aware",
+                selected_worker=worker.worker_id,
+                prompt_tokens=request.prompt_tokens,
+                score=score,
+                details={
+                    "prefix_id": request.prefix_id,
+                    "prefix_hit": prefix_hit,
+                    "prefix_tokens": request.prefix_tokens,
+                    "suffix_tokens": request.suffix_tokens,
+                    "total_prefill_blocks": total_prefill_blocks,
+                    "uncached_prefill_blocks": uncached_prefill_blocks,
+                    "active_blocks": worker.active_blocks,
+                    "load_cost": load_cost,
+                },
             )
 
             if score < best_score:
@@ -127,18 +134,20 @@ class RoundRobinRouter:
 
         decision = RoutingDecision(
             request_id=request.request_id,
-            prefix_id=request.prefix_id,
-            selected_worker=worker.worker_id,
-            prefix_hit=prefix_hit,
-            prompt_tokens=request.prompt_tokens,
-            prefix_tokens=request.prefix_tokens,
-            suffix_tokens=request.suffix_tokens,
-            total_prefill_blocks=total_prefill_blocks,
-            uncached_prefill_blocks=uncached_prefill_blocks,
-            active_blocks=worker.active_blocks,
-            load_cost=0.0,
-            score=float(uncached_prefill_blocks),
             policy="round_robin",
+            selected_worker=worker.worker_id,
+            prompt_tokens=request.prompt_tokens,
+            score=float(uncached_prefill_blocks),
+            details={
+                "prefix_id": request.prefix_id,
+                "prefix_hit": prefix_hit,
+                "prefix_tokens": request.prefix_tokens,
+                "suffix_tokens": request.suffix_tokens,
+                "total_prefill_blocks": total_prefill_blocks,
+                "uncached_prefill_blocks": uncached_prefill_blocks,
+                "active_blocks": worker.active_blocks,
+                "load_cost": 0.0,
+            },
         )
 
         return worker, decision
@@ -168,18 +177,20 @@ class LeastLoadedRouter:
 
         decision = RoutingDecision(
             request_id=request.request_id,
-            prefix_id=request.prefix_id,
-            selected_worker=worker.worker_id,
-            prefix_hit=prefix_hit,
-            prompt_tokens=request.prompt_tokens,
-            prefix_tokens=request.prefix_tokens,
-            suffix_tokens=request.suffix_tokens,
-            total_prefill_blocks=total_prefill_blocks,
-            uncached_prefill_blocks=uncached_prefill_blocks,
-            active_blocks=worker.active_blocks,
-            load_cost=float(worker.active_blocks),
-            score=float(worker.active_blocks),
             policy="least_loaded",
+            selected_worker=worker.worker_id,
+            prompt_tokens=request.prompt_tokens,
+            score=float(worker.active_blocks),
+            details={
+                "prefix_id": request.prefix_id,
+                "prefix_hit": prefix_hit,
+                "prefix_tokens": request.prefix_tokens,
+                "suffix_tokens": request.suffix_tokens,
+                "total_prefill_blocks": total_prefill_blocks,
+                "uncached_prefill_blocks": uncached_prefill_blocks,
+                "active_blocks": worker.active_blocks,
+                "load_cost": float(worker.active_blocks),
+            },
         )
 
         return worker, decision
@@ -197,7 +208,7 @@ class PDSplitRouter:
         self.decode_worker = decode_worker
         self.long_prompt_threshold = long_prompt_threshold
 
-    def route(self, request: InferenceRequest) -> tuple[WorkerState, dict]:
+    def route(self, request: InferenceRequest) -> tuple[WorkerState, RoutingDecision]:
          is_long_prompt = request.prompt_tokens >= self.long_prompt_threshold
 
          if is_long_prompt:
@@ -207,6 +218,20 @@ class PDSplitRouter:
              selected_worker = self.decode_worker
              stage_type = "decode_sensitive"
 
-        decision = {
-            
-        }
+         decision = RoutingDecision(
+            request_id=request.request_id,
+            policy="pd_split",
+            selected_worker=selected_worker.worker_id,
+            prompt_tokens=request.prompt_tokens,
+            score=float(request.prompt_tokens),
+            details={
+                "prefix_tokens": request.prefix_tokens,
+                "suffix_tokens": request.suffix_tokens,
+                "stage_type": stage_type,
+                "long_prompt_threshold": self.long_prompt_threshold,
+            },
+         )
+         
+         return selected_worker, decision
+    
+        

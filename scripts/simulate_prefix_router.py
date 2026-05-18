@@ -2,7 +2,6 @@ import argparse
 import csv
 import sys#
 from pathlib import Path
-from dataclasses import asdict#
 from collections import defaultdict
 from transformers import AutoTokenizer
 
@@ -11,7 +10,12 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from mini_platform.request import InferenceRequest, make_request
 from mini_platform.worker import WorkerState
-from mini_platform.router import PrefixAwareRouter, RoundRobinRouter, LeastLoadedRouter
+from mini_platform.router import (
+    LeastLoadedRouter,
+    PrefixAwareRouter,
+    RoundRobinRouter,
+    decision_to_row,
+)
 
 
 def build_requests(tokenizer):
@@ -90,15 +94,15 @@ def run_policy(policy: str, requests: list[InferenceRequest]) -> list[dict]:
             f"req={request.request_id:02d} "
             f"prefix={request.prefix_id:<8} "
             f"worker={worker.worker_id:<8} "
-            f"hit={str(decision.prefix_hit):<5} "
-            f"uncached_blocks={decision.uncached_prefill_blocks:<4} "
+            f"hit={str(decision.details['prefix_hit']):<5} "
+            f"uncached_blocks={decision.details['uncached_prefill_blocks']:<4} "
             f"score={decision.score:.2f}"
         )
 
         worker.add_cached_prefix(request.prefix_id)
-        worker.add_blocks(decision.uncached_prefill_blocks)
+        worker.add_blocks(decision.details["uncached_prefill_blocks"])
 
-        rows.append(asdict(decision))
+        rows.append(decision_to_row(decision))
 
     return rows
 
