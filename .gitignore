@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual envs
+.venv/
+venv/
+vllm-demo/
+
+# Results and logs
+results/
+logs/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+
+# Model/cache dirs
+.cache/
+hf_cache/
